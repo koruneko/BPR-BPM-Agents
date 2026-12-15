@@ -23,6 +23,18 @@ class DependencyDiagramTests(unittest.TestCase):
             self.assertIn(edge.get('marker-end')[5:-1], markers)
         return edges
 
+    def test_compact_view_keeps_all_links_and_isolated_actions(self):
+        for n in (2, 3, 4):
+            rows = [dict(id=str(i), title='確認', depends_on=[str(i-1)] if i else []) for i in range(n)]
+            rows.append(dict(id='separate', title='独立', depends_on=[]))
+            root = ET.fromstring('<root>'+dependency_diagram(rows, esc, natural, label)+'</root>')
+            compact = root.find(f'.//div[@class="dep-responsive dep-cols-{n}"]/div[@class="dep-compact"]')
+            self.assertIsNotNone(compact)
+            self.assertIsNotNone(compact.find('.//a[@href="#separate"]'))
+            edges = compact.findall('.//path[@data-compact-from]')
+            self.assertCountEqual([(e.get('data-compact-from'), e.get('data-compact-to')) for e in edges],
+                                  [(str(i-1), str(i)) for i in range(1, n)])
+
     def test_fan_out_and_merge_use_separate_ports_in_empty_gutters(self):
         edges = self.diagram([[], [0], [0], [0], [0], [1, 2, 3, 4]])
         starts, ends = set(), set()

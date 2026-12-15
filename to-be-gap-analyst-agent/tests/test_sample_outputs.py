@@ -77,6 +77,33 @@ class SampleOutputsRegression(unittest.TestCase):
         self.assertIn('<details open id="GAP-001"',render(dict(self.data,report_view='full')))
         self.assertIn('<details id="GAP-001"',report)
 
+    def test_detail_modes_and_navigation(self):
+        summary = render(self.data)
+        full = render(dict(self.data, report_view='full'))
+        for title in ('出典', '根拠と関連する作業'):
+            self.assertIn(f'<details><summary>{title}</summary>', summary)
+            self.assertIn(f'<details open><summary>{title}</summary>', full)
+        self.assertEqual(full.count('<details'), full.count('<details open'))
+        intro, body = summary.split('<section id="questions">')
+        self.assertNotIn('先頭へ ↑', intro)
+        self.assertIn('先頭へ ↑', body)
+
+    def test_question_count_includes_analysis_only_questions(self):
+        data = deepcopy(self.data)
+        data['coverage']['source_question_lineage'] = []
+        data['questions'] = data['questions'][:1]
+        data['next_actions'][0]['question_ids'] = []
+        page = render(data)
+        self.assertIn('分析データの質問 1 件', page)
+        self.assertNotIn('原本の質問 1 件', page)
+
+    def test_shared_report_sources_and_instruction_limit(self):
+        for script, skills in [('planning_report.py', ('gap-planning', 'gap-business-calendar')),
+                               ('report_format.py', ('gap-report-format',))]:
+            for skill in skills:
+                self.assertEqual((SCRIPTS/script).read_bytes(), (AGENT_ROOT/skill/'scripts'/script).read_bytes())
+        self.assertLessEqual(len((AGENT_ROOT/'agent-instructions.md').read_text(encoding='utf-8')), 8000)
+
     def test_question_grouping_preserves_differences(self):
         questions = self.data['questions']
         self.assertEqual(len(grouped_questions(questions)),27)

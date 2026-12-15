@@ -75,7 +75,7 @@ As-Isがない場合の比較は暫定扱いです。また、レポートが完
 
 ## 開発者向け：CLIによる検証
 
-Agent パッケージ v1.0.24 では、Windows と Linux で同じ入力ファイルを照合できるよう、`source-pack.txt` と `source-index.json` の改行を LF に統一しました。原本ファイルの SHA-256 は変換前のバイト列から計算し、パック内に記録します。旧版で Windows 上の作業を開始した場合は、元の作業を残して別の出力先で `prepare` をやり直し、新しいテンプレートに分析内容を反映してください。
+Windows と Linux で同じ入力ファイルを照合できるよう、`source-pack.txt` と `source-index.json` の改行を LF に統一しています。原本ファイルの SHA-256 は変換前のバイト列から計算し、パック内に記録します。旧版で Windows 上の作業を開始した場合は、元の作業を残して別の出力先で `prepare` をやり直し、新しいテンプレートに分析内容を反映してください。
 
 このフォルダーで `python -m unittest discover -s tests` を実行すると回帰テストが動きます。PyYAML がある環境では、公開 YAML 4 件と編集済みの架空の分析例を使って `prepare` から `final` まで検証します。テストは分析例に記載された了承内容の真偽や、Copilot 上の対話を検証するものではありません。
 
@@ -96,9 +96,11 @@ python gap-delivery/scripts/gap_workflow.py final \
   --pack ./work/source-pack.txt \
   --preparation ./work/workflow-preparation.json \
   --output-dir ./work/delivery \
-  --report-view full \
+  --report-view preserve \
   --zip ./work/gap-analysis-final.zip
 ```
+
+標準の `preserve` は分析データの表示設定を引き継ぎます。すべての詳細を開いて印刷する場合は `--report-view full` を指定してください。
 
 検証が不合格の場合は、実際のエラーに基づいて原本・分析データの不整合を修正してください。独自の生成コードで検証を回避しないでください。
 

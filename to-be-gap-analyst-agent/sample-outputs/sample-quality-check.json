@@ -24,6 +24,6 @@
     "公開サンプルは実業務・顧客情報を含まない架空シナリオ",
     "分析全体への架空の最終了承は元のD→OK回答と区別して記載"
   ],
-  "html_renderer": "gap-delivery/render_report.py@5",
+  "html_renderer": "gap-delivery/render_report.py@6",
   "analysis_version": "1.2"
 }

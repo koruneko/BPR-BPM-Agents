@@ -42,6 +42,11 @@ CSS+='''
 .diagram{--dep-start:#cc803b;--dep-finalize:#aa78ce;--dep-execute:var(--teal);--dep-unknown:var(--muted)}.diagram .edge.relation-optional{stroke-dasharray:9 6;stroke-width:2}.diagram .edge.relation-unknown{stroke-dasharray:2 5;stroke-width:2}.diagram .edge.relation-required{stroke-width:2.5}.diagram .edge.gate-start{stroke:var(--dep-start)}.diagram .edge.gate-finalize{stroke:var(--dep-finalize)}.diagram .edge.gate-execute{stroke:var(--dep-execute)}.diagram .edge.gate-unknown{stroke:var(--dep-unknown)}.diagram .arrow.gate-start{fill:var(--dep-start)}.diagram .arrow.gate-finalize{fill:var(--dep-finalize)}.diagram .arrow.gate-execute{fill:var(--dep-execute)}.diagram .arrow.gate-unknown{fill:var(--dep-unknown)}.dependency-legend{padding:14px;border:1px solid var(--line);border-radius:10px}
 html:has(#theme-light:checked){color-scheme:light}html:has(#theme-dark:checked){color-scheme:dark}.display-mode{display:flex;align-items:center;flex-wrap:wrap;gap:12px;min-width:0;border:0;padding:0;margin:0 0 12px auto;width:fit-content;font-size:14px}
 .display-mode legend{float:left;font-weight:700}.display-mode input{vertical-align:middle;margin:0 3px 0 0}
+.dep-responsive{container-type:inline-size}.dep-compact{display:none}
+/* Each overview needs its SVG width plus the diagram padding and borders. */
+@container (width < 506px){.dep-cols-2>.diagram{display:none}.dep-cols-2>.dep-compact{display:block}}
+@container (width < 766px){.dep-cols-3>.diagram{display:none}.dep-cols-3>.dep-compact{display:block}}
+@container (width < 1026px){.dep-cols-4>.diagram{display:none}.dep-cols-4>.dep-compact{display:block}}
 .dep-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px;align-items:start}
 .dep-group{padding:12px;border:1px solid var(--line);border-radius:10px}
 .dep-pair{display:grid;grid-template-columns:1fr 46px 1fr;align-items:center;gap:6px;padding:8px 0;font-size:14px}

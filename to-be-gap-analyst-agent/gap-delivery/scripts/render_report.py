@@ -6,7 +6,7 @@ from pathlib import Path
 
 from report_format import *
 
-GENERATOR_ID = "gap-delivery/render_report.py@5"
+GENERATOR_ID = "gap-delivery/render_report.py@6"
 
 def validate_next_actions(data):
     rows=data.get('next_actions') or []; act_ids={a['id'] for a in data.get('actions',[])}; q_ids={q['id'] for q in data.get('questions',[])}
@@ -43,7 +43,7 @@ def grouped_questions(questions):
     return list(groups.values())
 
 
-def question_table(questions, selected):
+def question_table(questions, selected, detail_attr=''):
     if not questions:
         return '<p>質問の登録はありません。</p>'
     rows = []
@@ -70,7 +70,7 @@ def question_table(questions, selected):
         if resolved:
             answer += '<p>回答の根拠　'+esc(q.get('resolution_source') or '未記録')+'</p>'
         rows.append([ids+'<br>'+badge(q.get('status','open'))+marker,
-                     esc(q.get('question'))+'<details><summary>出典</summary>'+refs+'</details>',
+                     esc(q.get('question'))+'<details'+detail_attr+'><summary>出典</summary>'+refs+'</details>',
                      esc(q.get('respondent_candidate')), answer, links(q.get('gap_ids') or [])])
     columns = [i for i in range(len(headers)) if i not in omit]
     return ''.join(common)+table([headers[i] for i in columns], [[row[i] for i in columns] for row in rows])
@@ -97,7 +97,7 @@ def decisions(data):
     return ''.join(out)+'</section>'
 
 
-def next_action_section(data,rows):
+def next_action_section(data,rows,detail_attr=''):
     dialogue=data.get('dialogue') or {}
     questions = {q['id']:q for q in data.get('questions', [])}
     actions = {a['id']:a for a in data.get('actions', [])}
@@ -129,7 +129,7 @@ def next_action_section(data,rows):
             for group in grouped_questions(related):
                 out.append('<li>'+esc(group[0]['question'])+' '+links([x['id'] for x in group])+'</li>')
             out.append('</ul>')
-        out.append('<details><summary>根拠と関連する作業</summary><p>'+esc(a.get('source') or '根拠は未記録')+'</p>')
+        out.append('<details'+detail_attr+'><summary>根拠と関連する作業</summary><p>'+esc(a.get('source') or '根拠は未記録')+'</p>')
         for i in a.get('related_action_ids',[]):
             out.append('<p>'+links([i])+' '+esc(actions[i].get('title'))+'</p>')
         out.append('<p>関連する質問　'+links(a.get('question_ids',[]))+'</p></details></article>')
@@ -143,7 +143,7 @@ def next_dependencies(rows):
     next_graph=dependency_diagram(rows,esc,natural,label)
     for old,new in [('dep-title','next-dep-title'),('dep-desc','next-dep-desc'),('dep-arrow','next-dep-arrow'),('data-action','data-next-action'),('data-from','data-next-from'),('data-to','data-next-to')]:
         next_graph=next_graph.replace(old,new)
-    next_graph=next_graph.replace('対応の依存関係','次の行動の前後関係').replace('矢印は先に完了が必要な対応から後続への関係です。','矢印は先に情報や準備が必要な行動から後続への関係です。')
+    next_graph=next_graph.replace('対応の依存関係','次の行動の前後関係')
     out.append('<h2>次の行動の前後関係</h2><p>着手前の必須条件と、確定・実施前までに必要な条件を区別します。任意の確認を後回しにする場合は、制約を確認してください。</p>'+next_graph)
     out.append(dependency_table(rows,esc,links,table))
     return ''.join(out)+'</section>'
@@ -181,8 +181,9 @@ def render(data):
     sections=[('next-actions','次の行動'),('decisions','合意と保留'),('questions','質問'),('gaps','変更点'),('actions','実施項目'),
               ('roadmap','順序と日程'),('analysis-context','分析範囲'),('evidence','根拠'),('identifier-guide','用語')]
     out.append('<nav aria-label="レポート内の移動">'+''.join('<a href="#'+k+'">'+v+'</a>' for k,v in sections)+'</nav>')
-    out.append('<div class="brief">'+next_action_section(data,next_actions)+decisions(data)+'</div>')
-    out.append(next_dependencies(next_actions))
+    out.append('<div class="brief">'+next_action_section(data,next_actions,detail_attr)+decisions(data)+'</div>')
+    intro = ''.join(out)
+    out = [next_dependencies(next_actions)]
     out.append('<aside class="callout"><strong>業務開始の判断</strong><p>'+esc(readiness.get('reason') or '準備状況は未確認です。')+
                '</p>分析や行動への合意だけでは、作業の完了や本番移行の承認を示しません。</aside>')
     out.append('<div class="counts">')
@@ -191,9 +192,9 @@ def render(data):
         out.append('<a href="#'+target+'">'+name+' <b>'+str(n)+'</b> 件</a>')
     out.append('</div>')
     selected = {i for a in next_actions for i in a.get('question_ids',[])}
-    out.append('<section id="questions"><h2>確認すること</h2><p>原本の質問 '+str(len(questions))+
+    out.append('<section id="questions"><h2>確認すること</h2><p>分析データの質問 '+str(len(questions))+
                ' 件を '+str(len(grouped_questions(questions)))+' 件に整理しました。同じ内容・状態・相談先などを持つ質問は番号を併記し、次の行動に関連する未解決の質問を先に示します。</p>'+
-               question_table(questions,selected)+'</section>')
+               question_table(questions,selected,detail_attr)+'</section>')
     critical = [g for g in gaps if g.get('priority')=='critical']
     if critical:
         out.append('<section><h2>最優先の変更点</h2><div class="cards">')
@@ -228,7 +229,7 @@ def render(data):
     out+=[table(['資料','版','読み取った範囲'],[[esc(s.get('file')),esc(s.get('version',s.get('process_version',s.get('analysis_version','記載なし')))),esc(s.get('read_range',s.get('read_status','未確認')))] for s in data.get('source_manifest',[])])]
     out+=['<h3>分析で確認したこと</h3>'+items(data.get('verification',{}).get('performed',[]))+'<h3>まだ実施していない確認</h3>'+items(data.get('verification',{}).get('not_performed',[]))+'<h3>利用上の留意点</h3>'+items(data.get('verification',{}).get('limitations',[]))+'</section><footer>必要な判断と実施内容を検討するための資料です。担当者の確定や業務開始の承認は、関係者で確認してください。<a class="back" href="#overview">先頭へ ↑</a></footer></main></body></html>']
     back = '<a class="back" href="#overview">先頭へ ↑</a>'
-    return ''.join(out).replace('</section>',back+'</section>')
+    return intro + ''.join(out).replace('</section>',back+'</section>')
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--analysis',required=True);p.add_argument('--output',required=True);p.add_argument('--title');a=p.parse_args()
