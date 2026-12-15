@@ -73,13 +73,14 @@ class ReviewRegressions(unittest.TestCase):
    p=Path(t); sources=self.source()
    paths=[]
    for name,content in sources.items():
-    f=p/name;f.write_text(content);paths.append(str(f))
+    f=p/name;f.write_bytes(content.replace('\n','\r\n').encode('utf-8'));paths.append(str(f))
    dest=p/'prepared'
    args=argparse.Namespace(pack=None,source=paths,output_dir=str(dest),analysis_id='a',analysis_version='1',process_name='test',allow_missing_core=False)
    self.assertEqual(flow.cmd_prepare(args),0)
-   a=json.loads((dest/'gap-analysis.template.json').read_text())
+   a=json.loads((dest/'gap-analysis.template.json').read_text(encoding='utf-8'))
    analysis=p/'analysis.json'; analysis.write_text(json.dumps(a))
-   final=argparse.Namespace(pack=str(dest/'source-pack.txt'),preparation=str(dest/'workflow-preparation.json'),analysis=str(analysis),output_dir=str(p/'output'),zip_path=str(p/'old.zip'))
+   final=argparse.Namespace(pack=str(dest/'source-pack.txt'),preparation=str(dest/'workflow-preparation.json'),analysis=str(analysis),output_dir=str(p/'output'),zip_path=str(p/'old.zip'),title=None,report_view='full')
+   self.assertNotIn(b'\r', Path(final.pack).read_bytes())
    flow.verify_preparation(final)
    a['source_manifest'][0]['artifact_role']='improvement_decisions'
    analysis.write_text(json.dumps(a))

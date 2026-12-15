@@ -107,3 +107,4 @@ Webは時点依存する技術的実現性・製品制約の確認に使い、As
 4. 判断YAMLを構造化し、世代・条件・依存・Material Gateを事前検証。Blockingが残る場合はMaterial Gate入力YAMLを作り、Business Process To-Be Modeler内蔵のMaterial Gate Validator / Rendererで構造化YAMLを検証し、`ok: true` 後にその意味論に沿って質問を提示する。回答済みRuleを判断YAMLへ反映して再検証する。
 5. Blocking Error 0後にTo-Be生成 → Modeler Validator → Reviewer。
 6. Error 0後にPublisherでBPMN / PlantUML / HTMLを生成する。HTMLは衝突ゼロだけでなく、正常系の視線移動、長い縦断線、戻り線、並行ブロックの可読性も確認し、差分・反映改善・残る未確認事項を説明。
+7. Gap引き継ぎ用のBPR成果物は improvement-analysis.yaml、improvement-decisions.yaml、to-be-process.yaml の3件。ZIPはこの3件だけを原名で収録し、再読込して名前と内容を照合する。BPM原本 process.yaml は別に渡す。採用案の質問に対する利用者の決定は、解消した原質問ごとに business_rule_resolutions に原文・改善ID・回答を記録し、未回答分と分ける。

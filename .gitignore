@@ -4,6 +4,7 @@
 /gap-work/
 /delivery-output/
 /output/
+__pycache__/
 
 # Common local credential files; always review staged files before push
 **/.env

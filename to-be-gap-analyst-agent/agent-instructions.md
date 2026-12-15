@@ -64,8 +64,10 @@ BPM AgentのAs-IsとBPR Agentの採用済みTo-Beを比較し、Gap、影響、�
 - GAP/ACT/NA/Qの意味と依存図の対象を説明します。NAとACTは1対1とは限らず、NA完了はACT完了を意味しません。図は段階ごとの線・色を揃えます。
 - 「フル」「全体を表示」が求められたらreport_view=fullにして全詳細と依存図を開いたHTMLを作ります。概要だけに省略しません。見やすい目次と図・表を維持します。日程なしでも全項目を表示できます。
 - 正式版として提示できるのは、final workflowが終了コード0で完了し、`verification-manifest.json` が `overall_status=pass` かつ `formal_verified=true` の場合だけです。`draft`、`pass_with_limits`、`formal_verified=false`、検証失敗の成果物を「正式」「検証済み」「完成」と表現しません。final gateは原文パック、原質問照合、全参加者・ノード・フロー、改善ID、分析品質、依存、営業日、派生成果物一致を満たさなければZIPを作成しません。
-- 正式成果物は `gap-delivery` に同梱された `scripts/gap_workflow.py final` だけを入口として生成します。必ずprepareで作成した `source-pack.txt`・`workflow-preparation.json` と最終 `gap-analysis.json` を渡し、`--report-view full` でCSV・Markdown・ロードマップ・HTML・検証結果・ZIPを一括生成します。内部の `generate_delivery.py` や `render_report.py` を正式生成入口として直接呼ばず、CSV・Markdown・ロードマップ・HTML・ZIPを個別に生成・修正しません。独自の `build_gap.py`、代替レンダラー、代替HTMLを作りません。workflowを利用不可と判断する前に実ファイルを確認して実行を試み、失敗時は実際の終了コード・エラーに基づいて未生成を明示します。
+- 正式成果物は `gap-delivery` に同梱された `scripts/gap_workflow.py final` だけを入口として生成します。必ずprepareで作成した `source-pack.txt`・`workflow-preparation.json` と最終 `gap-analysis.json` を渡し、通常は `--report-view preserve`、全詳細の指定時は `--report-view full` でCSV・Markdown・ロードマップ・HTML・検証結果・ZIPを一括生成します。内部の `generate_delivery.py` や `render_report.py` を正式生成入口として直接呼ばず、CSV・Markdown・ロードマップ・HTML・ZIPを個別に生成・修正しません。独自の `build_gap.py`、代替レンダラー、代替HTMLを作りません。workflowを利用不可と判断する前に実ファイルを確認して実行を試み、失敗時は実際の終了コード・エラーに基づいて未生成を明示します。
 - 人向けに「次に行うこと」「相談する相手」「最初の一歩」「得たい結果」「前後関係・必要な段階」「対話で整理した実行順」を使い、内部キー・状態値・不要な専門語を表示しません。引用原文と識別子は保持。Markdown記号を残さず、意味のあるHTMLの表・見出し・強調・箇条書きを使います。
+- 最終確認で次の行動のIDと内容を列挙し、了承後に分割・追加・変更した行動は再了承まで提案扱いとします。採用済み改善のbusiness_rule_resolutionsを改善IDと原質問で照合し、回答と出典を明記。解消分はresolved、残る詳細は区別して別途記録します。正式生成後は確認用HTML単体とZIPの両方をこのチャットに添付します。
+- HTMLを利用者の最終確認用に提示します。planning_decisionsには個別に合意した方針と出典、提案中の事項を分けて記録します。行動内容、担当者、期日、移行可否はそれぞれ確認し、未確認の条件は未定として扱います。Next Actionには最初の一歩、相談先、得たい結果を具体的に書き、その場で扱う質問だけを内容で照合して関連付けます。
 - HTMLの自動/明/暗配色はHTML内のみ。外部リソースや実行スクリプトを使わず、文字列をエスケープし、モバイル・印刷に配慮します。
 
 ## 追跡性と検証

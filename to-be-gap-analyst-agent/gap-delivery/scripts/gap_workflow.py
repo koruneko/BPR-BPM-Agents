@@ -86,7 +86,8 @@ def build_pack(source_paths: list[Path]) -> str:
             raise ValueError(f"Duplicate source basename is ambiguous: {name}")
         seen.add(name)
         raw = path.read_bytes()
-        text = raw.decode("utf-8-sig")
+        # Match read_text() in final, keeping the original bytes for SHA-256.
+        text = raw.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
         parts += [
             f"## FILE: {name}",
             f"SHA256: {sha256_bytes(raw)}",
@@ -233,21 +234,17 @@ def cmd_prepare(args: argparse.Namespace) -> int:
         if not pack_path.is_file():
             raise ValueError(f"Pack not found: {pack_path}")
         pack_text = read_text(pack_path)
-        files = pack_files(pack_text)
-        canonical_pack = out / "source-pack.txt"
-        canonical_pack.write_text(pack_text, encoding="utf-8")
     else:
         if not args.source:
             raise ValueError("prepare requires --source files or --pack")
         sources = [Path(x).resolve() for x in args.source]
         pack_text = build_pack(sources)
-        canonical_pack = out / "source-pack.txt"
-        canonical_pack.write_text(pack_text, encoding="utf-8")
-        files = pack_files(pack_text)
-
+    files = pack_files(pack_text)
+    canonical_pack = out / "source-pack.txt"
+    canonical_pack.write_bytes(pack_text.encode("utf-8"))
     index = inspect(files)
     index_path = out / "source-index.json"
-    index_path.write_text(json.dumps(index, ensure_ascii=False, indent=2), encoding="utf-8")
+    index_path.write_bytes(json.dumps(index, ensure_ascii=False, indent=2).encode("utf-8"))
     if index.get("unsupported"):
         raise ValueError("Source index contains unsupported content: " + json.dumps(index["unsupported"], ensure_ascii=False))
 
@@ -318,11 +315,12 @@ def verify_preparation(args: argparse.Namespace) -> None:
        set(x.get("improvement_id") for x in template.get("coverage",{}).get("improvement_lineage",[])):
         raise ValueError("Improvement lineage differs from prepared original sources")
     # Verify the original pack really yields the same index (no stale/forged index).
-    regenerated=inspect(pack_files(read_text(pack_path)))
+    files = pack_files(read_text(pack_path))
+    regenerated=inspect(files)
     indexed=json.loads(index_path.read_text(encoding="utf-8-sig"))
     if regenerated!=indexed:
         raise ValueError("Source index does not match original prepared pack")
-    if make_source_manifest(pack_files(read_text(pack_path))) != template.get("source_manifest"):
+    if make_source_manifest(files) != template.get("source_manifest"):
         raise ValueError("Prepared manifest disagrees with original pack")
 
 
@@ -400,7 +398,7 @@ def parser() -> argparse.ArgumentParser:
         g.add_argument("--pack", required=(mode == "final"))
         g.add_argument("--preparation", required=(mode == "final"), help="workflow-preparation.json produced by prepare")
         g.add_argument("--title")
-        g.add_argument("--report-view", choices=("preserve", "full"), default="full")
+        g.add_argument("--report-view", choices=("preserve", "full"), default="preserve")
         g.add_argument("--zip", dest="zip_path")
         g.set_defaults(func=lambda a, m=mode: run_delivery(a, m))
     return p

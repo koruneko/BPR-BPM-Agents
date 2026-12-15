@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "analysis_id": "SAMPLE-GAP-EXPENSE-20261020",
-  "analysis_version": "1.1",
+  "analysis_version": "1.2",
   "process_name": "経費精算業務",
   "status": "analysis_complete",
   "readiness": {
@@ -5071,7 +5071,7 @@
   "next_actions": [
     {
       "id": "NA-001",
-      "title": "経理業務・システム・監査の合同確認を開始",
+      "title": "経理・システム・監査の合同確認を開く",
       "kind": "確認",
       "priority": "critical",
       "reason": "手入力削減、統制、差し戻し削減を均衡させ、共通ルールと外部実現性を並行確認する。",
@@ -5086,10 +5086,10 @@
         "ACT-008"
       ],
       "question_ids": [
-        "Q-001",
-        "Q-002",
         "Q-003",
-        "Q-004"
+        "Q-013",
+        "Q-016",
+        "Q-020"
       ],
       "depends_on": [],
       "dependency_relations": [],
@@ -5243,12 +5243,17 @@
     {
       "description": "公開サンプル向けに全体了承を架空対話として明示し、ACTの実装・移行工程と実施段階別の依存を修正した",
       "source": "sample-maintenance (not a real user approval)"
+    },
+    {
+      "version": "1.2",
+      "change": "合同確認の質問を責任者、会計連携、保管要件、例外対応に合わせて選び直し、表示用の表題に架空の例と明記。",
+      "source": "公開サンプルの編集。追加の利用者合意は含まない。"
     }
   ],
   "verification": {
     "performed": [
       "4原本の版・参照・採否照合",
-      "全原質問lineageの保持",
+      "入力資料にある全質問と出典の対応を確認",
       "全改善ID、参加者、ノード、フローの原本索引作成"
     ],
     "not_performed": [
@@ -5260,8 +5265,8 @@
     ],
     "limitations": [
       "架空の経費精算業務による公開サンプル。業務上の実装可否・見積・リソース・最終移行承認は未確認。",
-      "本サンプルは過去の正式出力を元に現在の分析契約向けに編集・再レンダリングしたもので、原本パックを用いるfinalワークフローの再実行は行っていない。"
+      "公開資料と架空の対話を使った記入例です。合意事項は実際の業務上の承認を示しません。"
     ]
   },
-  "report_view": "full"
+  "title": "経費精算業務（架空の記入例）"
 }

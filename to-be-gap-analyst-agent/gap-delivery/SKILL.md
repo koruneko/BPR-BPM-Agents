@@ -56,7 +56,7 @@ bpr-gap-analysis、gap-planning、利用者回答に基づき、prepareで作成
 
 例:
 
-`python scripts/gap_workflow.py final --analysis gap-analysis.json --pack gap-work/source-pack.txt --preparation gap-work/workflow-preparation.json --output-dir delivery-output --report-view full`
+`python scripts/gap_workflow.py final --analysis gap-analysis.json --pack gap-work/source-pack.txt --preparation gap-work/workflow-preparation.json --output-dir delivery-output --report-view preserve`
 
 `final` は原文パックを必須とする。原文照合、全参加者・ノード・フロー・改善ID、分析品質、依存関係、登録レンダラー、派生成果物の一致を検証し、すべて通った場合だけ正式ZIPを作成する。
 
@@ -140,13 +140,15 @@ final workflowは内部の `generate_delivery.py` を使い、同じ最終 `gap-
 
 HTMLはfinal workflow内部の `generate_delivery.py` が登録済み `render_report.py` の `render(data)` を呼び出して生成する。Markdownをpやpreで囲む簡易変換、モデル独自のHTML生成、別のレンダラーへの置換は禁止する。
 
-概要、優先事項カード、番号の読み方、判断の材料と範囲、現在/変更後/必要対応の比較、Next Action、実施課題、確認事項、段階別実施計画、資料と確認範囲を保持する。全体図、Next Action依存図、ACT依存図、日程がある場合のガント表示は登録コードに従う。
+概要、優先事項カード、番号の読み方、判断の材料と範囲、現在/変更後/必要対応の比較、Next Action、実施課題、確認事項、段階別実施計画、資料と確認範囲を保持する。全体図、前後関係がある場合のNext Action依存図、ACT依存図、日程がある場合のガント表示は登録コードに従う。
 
-生成するHTMLレポートでは、自動配色と「自動/白い表示/暗い表示」を維持する。この配色ルールはHTMLレポートにのみ適用し、チャット応答の文字色・背景色は指定しない。色だけに意味を依存させず、ラベルや線種でも状態・関係を判別できるようにする。
+生成するHTMLレポートでは、ページ上部に「自動/ライト/ダーク」の配色切替を置く。この配色ルールはHTMLレポートにのみ適用し、チャット応答の文字色・背景色は指定しない。色だけに意味を依存させず、ラベルや線種でも状態・関係を判別できるようにする。
 
 ## 対話で整理した計画と図解
 
 利用者と優先事項、前提、並行作業、担当の空き、開始日、見積、稼働日、承認待ちを段階的に確認し、一回に最大3つの質問で進める。回答と提案を区別し、既存IDを維持する。優先度と順序と着手可能性を別々に説明する。
+
+個別の合意には質問と回答の対応が分かる出典を添え、全体整理の了承を個々の担当・期限・本番移行の承認に広げない。各Next Actionのquestion_idsは相談先と得たい結果を照合して選び、先頭から機械的に採番しない。質問の影響には未回答のままだと何を決められないかを具体的に書く。
 
 planning_decisionsはtopic/decision/status(proposed/confirmed)/sourceの配列。日程条件が揃った場合のみscheduleを追加する。scheduleはbasisとtasksを保持し、未知の期間を創作しない。日程なしでも全ACTの依存図を表示する。
 

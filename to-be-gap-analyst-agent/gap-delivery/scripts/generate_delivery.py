@@ -397,7 +397,7 @@ def _validate_quality(data: dict[str, Any], mode: str = "draft") -> dict[str, An
         nid = na.get("id", "<unknown>")
         if final and na.get("priority") not in allowed_priority:
             issues.append(f"{nid}.priority must use internal enum {sorted(allowed_priority)}")
-        if final and not isinstance(na.get("consult_with"), str):
+        if final and (not isinstance(na.get("consult_with"), str) or not na["consult_with"].strip()):
             issues.append(f"{nid}.consult_with must be a human-readable string")
         if set(na.get("related_action_ids") or []) - action_ids:
             issues.append(f"{nid} contains unknown related_action_ids")
@@ -650,16 +650,27 @@ def _verify_outputs(data: dict[str, Any], paths: dict[str, Path], html_text: str
     # Official renderer fingerprint and required report sections.
     if f'<meta name="generator" content="{GENERATOR_ID}">' not in html_text:
         issues.append("HTML generator marker is missing")
-    for section_id in ("overview", "identifier-guide", "analysis-context", "next-actions", "gaps", "actions", "questions", "roadmap", "evidence"):
+    for section_id in ("overview", "decisions", "identifier-guide", "analysis-context", "next-actions", "gaps", "actions", "questions", "roadmap", "evidence"):
         if f'id="{section_id}"' not in html_text:
             issues.append(f"HTML missing section: {section_id}")
     for identifier in sorted(gap_ids | act_ids | q_ids | na_ids):
-        if identifier not in html_text:
+        if f'id="{html.escape(identifier, quote=True)}"' not in html_text:
             issues.append(f"HTML missing ID: {identifier}")
     critical_count = sum(1 for g in data.get("gaps", []) if g.get("priority") == "critical")
     rendered_critical = html_text.count('class="card critical"')
     if rendered_critical != critical_count:
         issues.append(f"Critical Gap card count mismatch analysis={critical_count} html={rendered_critical}")
+
+    for collection, fields in (
+        ('next_actions', ('title','first_step','consult_with','expected_result','reason','source')),
+        ('planning_decisions', ('topic','decision','source')),
+        ('questions', ('question','respondent_candidate')),
+    ):
+        for row in data.get(collection) or []:
+            for key in fields:
+                value = row.get(key)
+                if value and html.escape(natural(value), quote=True) not in html_text:
+                    issues.append(f"HTML missing {collection} {row.get('id', row.get('topic'))} {key}")
 
     # Check business-facing field fidelity, not only IDs and renderer hashes.
     for phase in data.get('roadmap', []):
@@ -815,7 +826,7 @@ def generate(args: argparse.Namespace) -> int:
         pack_path = Path(args.pack).resolve()
         source_index_result = inspect(pack_files(pack_path.read_text(encoding="utf-8-sig")))
         source_index_path = out_dir / "source-index.json"
-        source_index_path.write_text(json.dumps(source_index_result, ensure_ascii=False, indent=2), encoding="utf-8")
+        source_index_path.write_bytes(json.dumps(source_index_result, ensure_ascii=False, indent=2).encode("utf-8"))
         if args.mode == "final":
             expected_index_hash = (data.get("workflow") or {}).get("source_index_sha256")
             actual_index_hash = _sha256(source_index_path)

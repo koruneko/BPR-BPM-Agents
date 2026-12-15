@@ -1,0 +1,5 @@
+# Preserve the original bytes used by the published Gap sample hashes.
+bpm-agent/sample-outputs/process.yaml text eol=lf
+bpr-agent/sample-outputs/to-be-process.yaml text eol=lf
+bpr-agent/sample-outputs/improvement-analysis.yaml text eol=lf
+bpr-agent/sample-outputs/improvement-decisions.yaml text eol=lf

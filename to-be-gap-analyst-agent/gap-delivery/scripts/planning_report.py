@@ -71,20 +71,98 @@ def dependency_table(actions,esc,links,table):
             rows.append([links([rel['predecessor_id']])+' → '+links([a['id']]),esc(RELATION_LABELS[rel['type']])+'<br>'+esc(GATE_LABELS[rel['gate']])+'<br>'+esc('確認済み' if rel.get('status')=='confirmed' else '提案・要確認'),esc(rel.get('condition') or rel['reason'])+'<p>'+esc(rel['reason'])+'</p>',esc(rel.get('can_proceed') or '条件が整う前に進められる範囲は未確認'),esc(rel.get('if_deferred') or '必須の条件が整うまで、該当する段階へ進めない。'),esc(rel['source'])])
     return '<h4>必須条件と、後回しにした場合の制約</h4>'+table(['前の行動 → 次の行動','関係・必要な段階','必要な条件・理由','先に進められる範囲','後回しにした場合の制約','根拠'],rows) if rows else '<p>前後関係の記載はありません。条件なしで着手できるという意味ではありません。</p>'
 
+def _edge(rel, target, path, marker, esc):
+    kind, gate = rel['type'], rel['gate']
+    caption = ' / '.join([RELATION_LABELS[kind], GATE_LABELS[gate], rel['reason'],
+                          '後回しの制約: ' + str(rel.get('if_deferred') or '必須の段階へは進めない')])
+    return (f'<path class="edge relation-{kind} gate-{gate}" data-kind="{kind}" data-gate="{gate}" '
+            f'data-from="{esc(rel["predecessor_id"])}" data-to="{esc(target)}" d="{path}" '
+            f'marker-end="url(#{marker})"><title>{esc(caption)}</title></path>')
+
+
+def _marker(name, gate):
+    return (f'<marker id="{name}" viewBox="0 0 10 10" refX="9" refY="5" '
+            'markerWidth="6" markerHeight="6" orient="auto">'
+            f'<path class="arrow gate-{gate}" d="M0 0 L10 5 L0 10 Z"/></marker>')
+
+
+def _grouped_edges(actions, incoming, esc, natural):
+    by_id = {a['id']:a for a in actions}
+    def link(i):
+        return f'<a href="#{esc(i)}"><strong>{esc(i)}</strong>{esc(natural(by_id[i]["title"]))}</a>'
+
+    out = ['<p>線が交差しないよう、矢印の到着先ごとに表示しています。同じ番号は同じ行動です。</p>',
+           '<div class="diagram dep-groups">']
+    connected = set()
+    count = 0
+    for target, relations in incoming.items():
+        if not relations:
+            continue
+        out.append('<div class="dep-group">')
+        for rel in relations:
+            source = rel['predecessor_id']
+            connected.update([source, target])
+            count += 1
+            name = f'dep-arrow-pair-{count}'
+            caption = RELATION_LABELS[rel['type']] + ' / ' + GATE_LABELS[rel['gate']]
+            out.extend(['<div class="dep-pair">', link(source),
+                        f'<svg role="img" aria-label="→ {esc(caption)}" viewBox="0 0 46 24">',
+                        '<defs>', _marker(name, rel['gate']), '</defs>',
+                        _edge(rel, target, 'M1 12 H43', name, esc), '</svg>', link(target), '</div>'])
+        out.append('</div>')
+    out.append('</div>')
+    separate = [link(i) for i in by_id if i not in connected]
+    if separate:
+        out.append('<p>前後関係の記載なし</p><ul>' + ''.join('<li>'+s+'</li>' for s in separate) + '</ul>')
+    return ''.join(out)
+
+
 def dependency_diagram(actions,esc,natural,label):
-    layers=dependency_layers(actions)
-    if not layers:return '<p>対応の記載がありません。</p>'
-    width=len(layers)*225+30;height=max(map(len,layers))*145+70;pos={}
-    markers=''.join(f'<marker id="dep-arrow-{gate}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="arrow gate-{gate}" d="M0 0 L10 5 L0 10 Z"/></marker>' for gate in GATE_LABELS)
-    out=['<p class="dependency-legend"><strong>図の読み方</strong>：実線＝必須、破線＝任意、点線＝要確認。線と先端の色は、橙＝着手前、紫＝確定前、青緑＝実施・移行前、灰＝段階未確認を表します。すべての矢印が着手の完了待ちを意味するわけではありません。必要な段階と後回しの制約は図の下の表で確認してください。列は読みやすくするための配置で、開始日や一律の着手順ではありません。</p>',f'<div class="diagram"><svg role="img" aria-labelledby="dep-title dep-desc" width="{width}" height="{height}" viewBox="0 0 {width} {height}"><title id="dep-title">対応の依存関係</title><desc id="dep-desc">必須、任意、要確認を線の種類で区別します。必須は指定された段階で条件を満たす必要があります。詳細は続く表を参照してください。</desc><defs>{markers}</defs>']
-    for col,group in enumerate(layers):
-        for row,a in enumerate(group):pos[a['id']]=(col*225+20,row*145+45)
-    for a in actions:
-        x,y=pos[a['id']]
-        for rel in dependency_relations(a):
-            dep=rel['predecessor_id'];dx,dy=pos[dep];sx=dx+180;sy=dy+57;ey=y+57;mid=(sx+x)/2
-            caption=RELATION_LABELS[rel['type']]+' / '+GATE_LABELS[rel['gate']]+' / '+rel['reason']+' / 後回しの制約: '+str(rel.get('if_deferred') or '必須の段階へは進めない')
-            out.append(f'<path class="edge relation-{rel["type"]} gate-{rel["gate"]}" data-kind="{rel["type"]}" data-gate="{rel["gate"]}" data-from="{esc(dep)}" data-to="{esc(a["id"])}" d="M{sx} {sy} C{mid} {sy},{mid} {ey},{x-4} {ey}" marker-end="url(#dep-arrow-{rel["gate"]})"><title>{esc(caption)}</title></path>')
+    layers = dependency_layers(actions)
+    if not layers:
+        return '<p>対応の記載がありません。</p>'
+    legend = '<p class="dependency-legend"><strong>図の読み方</strong>：実線＝必須、破線＝任意、点線＝要確認。線と先端の色は、橙＝着手前、紫＝確定前、青緑＝実施・移行前、灰＝段階未確認を表します。すべての矢印が着手の完了待ちを意味するわけではありません。必要な段階と後回しの制約は図の下の表で確認してください。列は読みやすくするための配置で、開始日や一律の着手順ではありません。</p>'
+    pos = {a['id']:(col,row) for col,group in enumerate(layers) for row,a in enumerate(group)}
+    incoming = {a['id']:dependency_relations(a) for a in actions}
+    outgoing = {i:[] for i in pos}
+    # Only draw curves in empty gutters between adjacent columns, in non-crossing order.
+    grouped = len(layers) > 4
+    for target, relations in incoming.items():
+        relations.sort(key=lambda r:pos[r['predecessor_id']])
+        for rel in relations:
+            source = rel['predecessor_id']
+            outgoing[source].append(target)
+            if pos[target][0] != pos[source][0] + 1:
+                grouped = True
+    for group in layers:
+        last = -1
+        for a in group:
+            targets = outgoing[a['id']]
+            targets.sort(key=pos.get)
+            if len(targets)>5 or len(incoming[a['id']])>5:
+                grouped = True
+            if targets:
+                if pos[targets[0]][1] < last:
+                    grouped = True
+                last = pos[targets[-1]][1]
+    if grouped:
+        return legend + _grouped_edges(actions, incoming, esc, natural)
+
+    width = len(layers)*260-40
+    height = max(map(len,layers))*145+10
+    pos = {i:(col*260+20,row*145+20) for i,(col,row) in pos.items()}
+    markers = ''.join(_marker('dep-arrow-'+gate, gate) for gate in GATE_LABELS)
+    out = [legend, f'<div class="diagram"><svg role="img" aria-labelledby="dep-title dep-desc" width="{width}" height="{height}" viewBox="0 0 {width} {height}"><title id="dep-title">対応の依存関係</title><desc id="dep-desc">矢印は左から右に向かいます。各条件は続く表で確認できます。</desc><defs>{markers}</defs>']
+    for target, relations in incoming.items():
+        x,y = pos[target]
+        for n,rel in enumerate(relations):
+            source = rel['predecessor_id']
+            dx,dy = pos[source]
+            targets = outgoing[source]
+            sy = dy + round(115*(targets.index(target)+1)/(len(targets)+1))
+            ey = y + round(115*(n+1)/(len(relations)+1))
+            path = f'M{dx+180} {sy} C{x-40} {sy},{x-40} {ey},{x-20} {ey} H{x-4}'
+            out.append(_edge(rel, target, path, 'dep-arrow-'+rel['gate'], esc))
     for a in actions:
         x,y=pos[a['id']];title=natural(a.get('title',''));lines=[title[n:n+12] for n in range(0,len(title),12)]
         out.append(f'<a href="#{esc(a["id"])}"><g data-action="{esc(a["id"])}"><title>{esc(a["title"])} / 個別の条件を確認</title><rect class="node {"critical-node" if a.get("priority")=="critical" else ""}" x="{x}" y="{y}" width="180" height="115" rx="10"/><text x="{x+12}" y="{y+20}" font-size="12" font-weight="700">{esc(a["id"])} · {label(a.get("priority","unknown"))}</text>')

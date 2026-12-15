@@ -6,8 +6,8 @@
     "issues": []
   },
   "source_basis": "published BPM/BPR sample-outputs (4 exact matching SHA-256 hashes)",
-  "final_workflow_rerun": false,
-  "sample_kind": "curated_public_demonstration_not_end_to_end_final",
+  "final_workflow_rerun": true,
+  "sample_kind": "curated_public_demonstration_local_workflow_replay",
   "input_sha256": {
     "process.yaml": "6d7fd621e139ff45b5d3ce249ac20346b51851668c5316d274ebc6365f91b693",
     "to-be-process.yaml": "ee0f195f87c6e42869225e19a7f636de14961f003cc87aa9ab4b2c84732fa1f5",
@@ -17,11 +17,13 @@
   "sources_verified_against_public_repo": true,
   "source_hash_matching_method": "SHA-256 of exact UTF-8 YAML contents in main branch (checked 2026-10-20)",
   "analysis_manually_adjusted_for_demo": true,
-  "markdown_csv_html_roadmap_generated_with_registered_v3_renderer": true,
-  "formal_verified": false,
+  "markdown_csv_html_roadmap_generated_with_registered_workflow": true,
+  "formal_verified": true,
   "notes": [
-    "品質ゲート・派生物のローカル検証と正式生成のE2Eは別である",
+    "公開YAML 4件と編集済みの架空の分析例でローカルのprepareとfinalを再実行。実環境での業務承認やCopilotの対話品質は検証対象外。",
     "公開サンプルは実業務・顧客情報を含まない架空シナリオ",
     "分析全体への架空の最終了承は元のD→OK回答と区別して記載"
-  ]
+  ],
+  "html_renderer": "gap-delivery/render_report.py@5",
+  "analysis_version": "1.2"
 }
