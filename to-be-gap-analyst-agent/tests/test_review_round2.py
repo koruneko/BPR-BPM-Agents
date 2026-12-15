@@ -22,7 +22,7 @@ class PR4Round2(unittest.TestCase):
         args=argparse.Namespace(pack=None,source=paths,output_dir=str(out),analysis_id='x',analysis_version='1.0',process_name='Demo',allow_missing_core=False)
         with patch('builtins.print'):
             self.assertEqual(workflow.cmd_prepare(args),0)
-        return json.loads((out/'gap-analysis.template.json').read_text())
+        return json.loads((out/'gap-analysis.template.json').read_text(encoding='utf-8'))
 
     def test_source_zero_questions_is_legitimate(self):
         with tempfile.TemporaryDirectory() as t:

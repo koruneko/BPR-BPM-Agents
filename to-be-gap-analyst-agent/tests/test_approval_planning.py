@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
-SCRIPTS=ROOT/'skills'/'gap-delivery'/'scripts'
+SCRIPTS=ROOT/'gap-delivery'/'scripts'
 sys.path.insert(0,str(SCRIPTS))
 from generate_delivery import _validate_quality, _final_approval_issues, _stage_coverage_issues
 from render_report import render
