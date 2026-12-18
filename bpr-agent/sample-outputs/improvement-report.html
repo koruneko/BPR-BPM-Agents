@@ -4,7 +4,8 @@
 </style></head><body>
 <header><h1>BPR改善分析レポート</h1><p>経費精算業務（As-Is） / As-Is 1.0 を基準にした改善提案です。これはTo-Be確定版ではありません。採用する改善案を人が判断した後にTo-Beを生成します。</p><p><b>分析ID:</b> <code>bpr-a-72939496e232d2e0</code></p></header>
 <main>
-<div class="notice"><b>Human Gate</b><br><b>未判断は「人による判断がまだ必要」な状態です。</b> 各提案を「採用 / 条件付き採用 / 保留 / 見送り」で判断してください。条件付き採用では採用条件の入力が必須です。To-Beには採用・条件付き採用だけを反映します。</div>
+<div class="notice"><b>Human Gate</b><br><b>未判断は「人による判断がまだ必要」な状態です。</b> 各提案を「採用 / 条件付き採用 / 保留 / 見送り」で判断してください。条件付き採用では採用条件の入力が必須です。To-Beには採用・条件付き採用だけを反映します。
+<p><strong>判断結果の送り方</strong><br>「判断結果をコピー」を押し、<strong>このレポートを受け取ったBPR Agentのチャット</strong>に戻って、分析IDを含む全文を貼り付けて送信してください。</p></div>
 <div class="summary"><div><span>改善案</span><b>8</b></div><div><span>Task単位</span><b>5</b></div><div><span>プロセス横断</span><b>3</b></div><div><span>高インパクト</span><b>4</b></div><div><span>実装候補</span><b>2</b></div></div>
 <section class="pattern-review"><h2>プロセス横断評価</h2><p class="muted">改善案数とは独立して、ループ・ハンドオフ・重複入力・並行依存を確認した結果です。</p><div class="pattern-grid"><div class="pattern-card"><div class="pattern-head"><strong>ループ・手戻り</strong><span class="badge">あり</span></div><div><b>関連Task:</b> 申請内容とエビデンスを確認 / 社員へ差し戻し / 社員へ差し戻し / 内容を修正して再申請 / 会計システムへ経費情報を登録 / エラー内容を確認して修正</div><div><b>関連改善:</b> IMP-001 / IMP-002 / IMP-005</div><p>差し戻し再申請と会計登録エラーの再実行ループを、申請時予防、差し戻し標準化、例外型自動連携で扱う。</p></div><div class="pattern-card"><div class="pattern-head"><strong>担当間ハンドオフ</strong><span class="badge">あり</span></div><div><b>関連Task:</b> 申請内容とエビデンスを登録して申請 / 申請内容とエビデンスを確認 / 社員へ差し戻し / 内容を修正して再申請 / 申請を審査 / 社員へ差し戻し / 会計システムへ経費情報を登録 / エビデンスを所定の保管先へ保管 / 振込処理</div><div><b>関連改善:</b> IMP-002 / IMP-004 / IMP-007</div><p>社員、上長、部門長、経理間の受け渡しを、共通履歴、承認状態管理、並行処理統制で追跡する。</p></div><div class="pattern-card"><div class="pattern-head"><strong>重複入力</strong><span class="badge">あり</span></div><div><b>関連Task:</b> 申請内容とエビデンスを登録して申請 / 会計システムへ経費情報を登録</div><div><b>関連改善:</b> IMP-005</div><p>Power Appsで登録済みの経費情報を会計システムへ再入力する重複を、データ連携への置換で扱う。</p></div><div class="pattern-card"><div class="pattern-head"><strong>並行処理・完了待ち</strong><span class="badge">あり</span></div><div><b>関連Task:</b> 会計システムへ経費情報を登録 / エラー内容を確認して修正 / エビデンスを所定の保管先へ保管 / 振込処理</div><div><b>関連改善:</b> IMP-007 / IMP-008</div><p>会計登録とエビデンス保管の完了待ち、片側失敗、滞留、振込開始条件を明示的に統制する。</p></div></div></section>
 <div class="actions"><button id="copy" type="button">判断結果をコピー</button><button id="clear" type="button">判断をリセット</button><span id="copy-status" role="status" aria-live="polite"></span><span id="decision-progress" class="progress"></span><div id="external-link-status" role="status" aria-live="polite"></div><div id="decision-output-wrap"><label for="decision-output"><b>判断結果</b>（自動コピーできない場合はここからコピーしてください）</label><textarea id="decision-output" readonly></textarea></div></div>
@@ -258,8 +259,9 @@ document.getElementById('copy').addEventListener('click',async()=>{
   if(!validateConditional())return;
   const text=lines();output.value=text;
   const ok=await tryClipboard(text);
-  if(ok){status.textContent='判断結果をコピーしました';outputWrap.classList.remove('visible');}
-  else{status.textContent='自動コピーできませんでした。下の判断結果を選択してコピーしてください。';outputWrap.classList.add('visible');output.focus();output.select();}
+  const nextStep='このレポートを受け取ったBPR Agentのチャットに戻り、全文を貼り付けて送信してください。';
+  if(ok){status.textContent='判断結果をコピーしました。'+nextStep;outputWrap.classList.remove('visible');}
+  else{status.textContent='自動コピーできませんでした。下の判断結果をコピーしてください。'+nextStep;outputWrap.classList.add('visible');output.focus();output.select();}
 });
 document.getElementById('clear').addEventListener('click',()=>{document.querySelectorAll('.decision').forEach(s=>{s.value='undecided';updateCard(s);});document.querySelectorAll('.decision-note').forEach(x=>x.value='');status.textContent='';externalLinkStatus.textContent='';externalLinkStatus.classList.remove('visible');output.value='';outputWrap.classList.remove('visible');});
 updateProgress();

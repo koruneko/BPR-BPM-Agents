@@ -149,7 +149,8 @@ def render_html(process, analysis):
 </style></head><body>
 <header><h1>BPR改善分析レポート</h1><p>{esc(p.get('name'))} / As-Is {esc(p.get('version'))} を基準にした改善提案です。これはTo-Be確定版ではありません。採用する改善案を人が判断した後にTo-Beを生成します。</p><p><b>分析ID:</b> <code>{esc(analysis_id)}</code></p></header>
 <main>
-<div class="notice"><b>Human Gate</b><br><b>未判断は「人による判断がまだ必要」な状態です。</b> 各提案を「採用 / 条件付き採用 / 保留 / 見送り」で判断してください。条件付き採用では採用条件の入力が必須です。To-Beには採用・条件付き採用だけを反映します。</div>
+<div class="notice"><b>Human Gate</b><br><b>未判断は「人による判断がまだ必要」な状態です。</b> 各提案を「採用 / 条件付き採用 / 保留 / 見送り」で判断してください。条件付き採用では採用条件の入力が必須です。To-Beには採用・条件付き採用だけを反映します。
+<p><strong>判断結果の送り方</strong><br>「判断結果をコピー」を押し、<strong>このレポートを受け取ったBPR Agentのチャット</strong>に戻って、分析IDを含む全文を貼り付けて送信してください。</p></div>
 <div class="summary"><div><span>改善案</span><b>{summary.get('improvement_count',len(imps))}</b></div><div><span>Task単位</span><b>{summary.get('task_scope_count',0)}</b></div><div><span>プロセス横断</span><b>{summary.get('process_scope_count',0)}</b></div><div><span>高インパクト</span><b>{summary.get('high_impact_count',0)}</b></div><div><span>実装候補</span><b>{summary.get('implementation_option_count',0)}</b></div></div>
 {pattern_html}
 <div class="actions"><button id="copy" type="button">判断結果をコピー</button><button id="clear" type="button">判断をリセット</button><span id="copy-status" role="status" aria-live="polite"></span><span id="decision-progress" class="progress"></span><div id="external-link-status" role="status" aria-live="polite"></div><div id="decision-output-wrap"><label for="decision-output"><b>判断結果</b>（自動コピーできない場合はここからコピーしてください）</label><textarea id="decision-output" readonly></textarea></div></div>
@@ -236,8 +237,9 @@ document.getElementById('copy').addEventListener('click',async()=>{{
   if(!validateConditional())return;
   const text=lines();output.value=text;
   const ok=await tryClipboard(text);
-  if(ok){{status.textContent='判断結果をコピーしました';outputWrap.classList.remove('visible');}}
-  else{{status.textContent='自動コピーできませんでした。下の判断結果を選択してコピーしてください。';outputWrap.classList.add('visible');output.focus();output.select();}}
+  const nextStep='このレポートを受け取ったBPR Agentのチャットに戻り、全文を貼り付けて送信してください。';
+  if(ok){{status.textContent='判断結果をコピーしました。'+nextStep;outputWrap.classList.remove('visible');}}
+  else{{status.textContent='自動コピーできませんでした。下の判断結果をコピーしてください。'+nextStep;outputWrap.classList.add('visible');output.focus();output.select();}}
 }});
 document.getElementById('clear').addEventListener('click',()=>{{document.querySelectorAll('.decision').forEach(s=>{{s.value='undecided';updateCard(s);}});document.querySelectorAll('.decision-note').forEach(x=>x.value='');status.textContent='';externalLinkStatus.textContent='';externalLinkStatus.classList.remove('visible');output.value='';outputWrap.classList.remove('visible');}});
 updateProgress();
